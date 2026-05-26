@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enviador de Leads - Essência Digital</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        textarea { width: 100%; height: 200px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; resize: vertical; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 4px; cursor: pointer; margin-top: 10px; width: 100%; }
+        button:hover { background: #0056b3; }
+        .status { margin-top: 15px; padding: 10px; border-radius: 4px; display: none; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Analisador de Conversas WhatsApp</h2>
+    <p>Cole o histórico completo da conversa abaixo:</p>
+    <textarea id="conversaInput" placeholder="[06:12, 4/28/2026] +55 21..."></textarea>
+    <button onclick="enviarConversa()">Tratar e Enviar para o n8n</button>
+    <div id="statusBox" class="status"></div>
+</div>
+
+<script>
+async function enviarConversa() {
+    const input = document.getElementById('conversaInput').value;
+    const statusBox = document.getElementById('statusBox');
+    
+    if (!input.trim()) {
+        mostrarStatus("Por favor, cole uma conversa válida.", "error");
+        return;
+    }
+
+    // TRATAMENTO DA STRING: Remove quebras de linha reais e escapa aspas
+    const textoTratado = input
+        .replace(/\r/g, "")
+        .replace(/\n+/g, "\\n") // Transforma enter físico na string "\n"
+        .replace(/"/g, '\\"')   // Escapa aspas duplas
+        .trim();
+
+    mostrarStatus("Processando e enviando...", "success");
+
+    try {
+        // Envia para o seu servidor Back-end local
+        const response = await fetch('http://localhost:3000/enviar-lead', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversa: textoTratado })
+        });
+
+        const dados = await response.json();
+
+        if (response.ok) {
+            mostrarStatus("✅ Enviado com sucesso para o fluxo do n8n!", "success");
+            document.getElementById('conversaInput').value = ""; // Limpa o campo
+        } else {
+            mostrarStatus("❌ Erro no servidor: " + dados.error, "error");
+        }
+    } catch (err) {
+        mostrarStatus("❌ Erro ao conectar com o Back-end. Ele está rodando?", "error");
+    }
+}
+
+function mostrarStatus(mensagem, tipo) {
+    statusBox.style.display = "block";
+    statusBox.innerText = mensagem;
+    statusBox.className = "status " + tipo;
+}
+</script>
+</body>
+</html>
